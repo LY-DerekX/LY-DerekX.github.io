@@ -21,6 +21,7 @@ function missingPortrait(){portrait.hidden=true;portrait.parentNode.classList.ad
 portrait.addEventListener('error',missingPortrait);if(portrait.complete&&!portrait.naturalWidth)missingPortrait();
 const plate=one('.plate'), player=one('.research-player'), transport=one('.transport');
 const studies=all('.study h3 button'), compact=matchMedia('(max-width:760px)'), softer=matchMedia('(prefers-reduced-motion: reduce)');
+const filmRoot=new URL('research/',document.currentScript.src).href;
 const films=[
  ['touch','A camera scans a curved breast phantom. An articulated probe indents it at two points. Orange contours spread from each touch, with less indentation over the stiff inclusion.'],
  ['tracking','A moving tissue mesh carries an orange target through space. A reticle tracks its centre and a fine line traces its path.'],
@@ -102,7 +103,7 @@ function placeFilm(){
  playback()
 }
 function setFilm(i){
- const next='research/'+document.documentElement.dataset.theme+'/'+films[i][0];
+ const next=filmRoot+document.documentElement.dataset.theme+'/'+films[i][0];
  if(next!==source){
   const sameScene=active===i&&source!=='';
   resumeAt=sameScene?(resumeAt||player.currentTime):0;
