@@ -10,7 +10,7 @@
 <link rel="icon" href="Luyao-Xia-Website/mark.svg" type="image/svg+xml">
 <link rel="preload" as="font" type="font/woff" href="Luyao-Xia-Website/type/bold.woff" crossorigin>
 <script src="Luyao-Xia-Website/theme.js?v=3"></script>
-<link rel="preload" as="image" href="Luyao-Xia-Website/titanium.webp">
+<link rel="preload" as="image" href="Luyao-Xia-Website/servo-hand.svg?v=2">
 <link rel="stylesheet" href="Luyao-Xia-Website/style.css?v=5">
 <script defer src="Luyao-Xia-Website/main.js?v=7"></script>
 <script defer src="Luyao-Xia-Website/surface.js?v=3"></script>
@@ -62,13 +62,35 @@
 .traffic p a{text-decoration:underline;text-underline-offset:3px}
 .traffic-widget{padding:9px 12px;max-width:100%;border-radius:10px;background:#141414}
 .traffic-widget img{display:block;max-width:100%;height:auto}
+/* Match the optical pad to the terrain renderer's theme-specific pivot. */
+#hand .servo-rig{position:absolute;inset:0;transform:translate(1.76%,.93%);pointer-events:none}
+#hand .night-glass,[data-theme=night] #hand .day-glass{display:none}
+[data-theme=night] #hand .night-glass{display:block}
+[data-theme=night] #hand .servo-rig{transform:translate(1.49%,-4.52%)}
+#hand .servo-light{position:absolute;inset:0;display:block;width:100%;height:100%;overflow:visible;pointer-events:none;stroke:none}
+.servo-light .pulses,.servo-light .encoder{fill:none;stroke:#fffdd5;stroke-width:5;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 5px #ff8c00)}
+.servo-light .pulses{opacity:.88;stroke-dasharray:8 92;transition:opacity .16s,stroke-width .18s}
+.servo-light .encoder{stroke-dasharray:9 4 2 35;stroke-width:3.8}
+.servo-light .contact-flash{opacity:0;transition:opacity .28s}
+.servo-light .optic{opacity:.77}
+.stage:active:not(:has(a:active,button:active)) .servo-light .contact-flash{opacity:.9}
+.stage:active:not(:has(a:active,button:active)) .servo-light .pulses{stroke-width:8;opacity:1}
+@media(prefers-reduced-motion:no-preference){
+ .servo-light .pulses path{animation:transmit 2.85s linear infinite}
+ .servo-light .pulses .branch{animation-delay:-2.01s}
+ .servo-light .pulses .digits{animation-delay:-1.17s}
+ .servo-light .encoder{animation:encoder-scan 4.8s linear infinite}
+ .servo-light .optic{animation:optic-pulse 2.85s ease-in-out infinite}
+ .stage:has(#freeze[aria-label="Play animation"]) .servo-light *{animation-play-state:paused}
+}
+@keyframes transmit{0%{stroke-dashoffset:8;opacity:0}3%{opacity:1}30%{stroke-dashoffset:-99;opacity:1}32%,100%{stroke-dashoffset:-100;opacity:0}}
+@keyframes encoder-scan{to{stroke-dashoffset:-100}}
+@keyframes optic-pulse{0%,100%{opacity:.46}72%{opacity:.63}88%{opacity:1}}
 </style>
 </head>
 <body>
 <svg class="sprites" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
 <defs>
- <clipPath id="ceramic" clipPathUnits="objectBoundingBox"><path transform="scale(.000651042 .0009765625)" d="M1188 0H1536V241L1466 263 1376 319 1291 324 1269 317Q1229 377 1137 356L1115 368Q1121 428 1045 474L992 566 982 615 1023 634Q1091 717 954 705L911 684Q884 662 902 581L940 482 914 496 871 580 851 618 880 689Q898 758 805 721L756 704 718 664 687 622 687 569 703 505 682 527 637 654 641 690 723 741Q814 865 610 792L552 713 539 663 573 501 554 505Q545 553 485 565L397 633 390 660 277 834 258 898Q157 1068 134 987Q122 910 184 795L261 674 289 618 302 590 365 500 442 431 496 356 661 271 777 202 923 166 993 143 1046 148 1062 82 1125 31 1188 0Z"/></clipPath>
- <clipPath id="metal" clipPathUnits="objectBoundingBox"><path transform="scale(.000651042 .0009765625)" d="M1210 0H1536V219L1373 280 1252 322 1168 346 1064 390 1012 488 910 558 952 562Q992 574 941 616L905 642Q979 702 878 719L840 729Q869 773 745 795L609 735 580 709 559 662 548 534 475 590 378 644 287 765 246 868Q171 985 131 949Q104 922 164 813L227 690 302 546 430 444 481 389 499 346 597 301 764 245 883 176 939 152 1013 156 1047 98 1130 40 1210 0Z"/></clipPath>
  <symbol id="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.5"/><path d="M12 1.5V4m0 16v2.5M1.5 12H4m16 0h2.5M4.5 4.5l1.8 1.8m11.4 11.4 1.8 1.8m-15 0 1.8-1.8M17.7 6.3l1.8-1.8"/></symbol>
  <symbol id="moon" viewBox="0 0 24 24"><path d="M20.9 14.8A9.24 9.24 0 0 1 9.2 3.1a9.24 9.24 0 1 0 11.7 11.7Z"/></symbol>
  <symbol id="mail" viewBox="0 0 24 24"><rect x="2.4" y="4.5" width="19.2" height="15" rx="3"/><path d="M3 6l8 6.2a1.7 1.7 0 0 0 2 0L21 6"/></symbol>
@@ -101,8 +123,27 @@
 <section class="stage" aria-label="Introduction" id="stage">
  <canvas aria-hidden="true" id="terrain"></canvas>
  <div class="hand" id="hand" aria-hidden="true">
-  <img class="metal" src="Luyao-Xia-Website/titanium.webp" alt="" width="1536" height="1024" fetchpriority="high" draggable="false">
-  <img class="ceramic" src="Luyao-Xia-Website/hand.webp" alt="" width="1536" height="1024" draggable="false">
+  <div class="servo-rig">
+   <img class="day-glass" src="Luyao-Xia-Website/servo-hand.svg?v=2" width="1536" height="1024" alt="" fetchpriority="high" draggable="false">
+   <img class="night-glass" src="Luyao-Xia-Website/servo-hand-night.svg" width="1536" height="1024" alt="" fetchpriority="high" draggable="false">
+   <svg class="servo-light" viewBox="0 0 1536 1024" aria-hidden="true">
+    <defs>
+     <radialGradient id="sensor-bloom"><stop stop-color="#fffde4"/><stop offset=".14" stop-color="#ffdb53" stop-opacity=".96"/><stop offset=".46" stop-color="#ff6b05" stop-opacity=".55"/><stop offset="1" stop-color="#ff5100" stop-opacity="0"/></radialGradient>
+    </defs>
+    <g class="pulses">
+     <path class="inlet" pathLength="100" d="M1496 24Q1395 87 1340 106L1290 129M1161 191Q1181 214 1102 219Q1019 222 1007 244Q993 294 951 310"/>
+     <path class="inlet" pathLength="100" d="M1258 -4L1213 27M1044 171L951 194M1295 308C1323 204 1192 46 1066 135"/>
+     <path class="branch" pathLength="100" d="M842 254C736 314 702 269 631 327L598 359M563 389L544 401Q520 401 500 435"/>
+     <path class="branch" pathLength="100" d="M884 269C863 346 804 291 721 408L712 416Q689 415 677 450"/>
+     <path class="branch" pathLength="100" d="M947 282Q1022 338 955 355Q924 375 908 398M869 426Q836 429 815 462"/>
+     <path class="digits" pathLength="100" d="M407 509Q345 572 341 608M256 724Q199 804 189 849M174 898L139 986"/>
+     <path class="digits" pathLength="100" d="M587 568Q563 630 566 652M576 718Q601 781 630 792M740 539Q724 579 719 610M744 701L778 734M1049 440L1025 489M1008 531L972 582M935 670L945 708"/>
+    </g>
+    <ellipse class="encoder" cx="894" cy="238" rx="56" ry="31" transform="rotate(-2 894 238)" pathLength="100"/>
+    <circle class="optic" cx="135" cy="994" r="45" fill="url(#sensor-bloom)"/>
+    <circle class="contact-flash" cx="135" cy="994" r="94" fill="url(#sensor-bloom)"/>
+   </svg>
+  </div>
   <div class="flare"></div>
  </div>
  <div class="intro">
