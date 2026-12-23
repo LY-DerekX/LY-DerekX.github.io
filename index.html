@@ -24,6 +24,9 @@
 .robot-meta{font:clamp(.68rem,.87vw,.9rem)/1.4 var(--mono);letter-spacing:.105em;text-transform:uppercase;color:#cbff3b}
 .robot-meta:before{content:"";width:2em;height:2px;background:currentColor}
 .robot-text h3{font:700 clamp(3.4rem,6.2vw,7.9rem)/1 "Robot Display",Impact,sans-serif;letter-spacing:.02em;margin:clamp(16px,1.5vw,28px) 0 12px}
+.robot-concept{display:block;margin:0 0 clamp(9px,1vw,16px);font:700 clamp(1.04rem,1.54vw,1.75rem)/1.22 Inter,Arial,sans-serif;letter-spacing:-.035em;color:#f7f8fa;text-wrap:balance}
+.robot-concept span{color:#cbff3b;margin-inline:.045em}
+@media(max-width:420px){.robot-concept{font-size:clamp(.92rem,4.25vw,1.08rem)}}
 .robot-text p{font:clamp(.98rem,1.19vw,1.35rem)/1.53 Inter,Arial,sans-serif;letter-spacing:-.014em;max-width:37ch;color:#c6cbcd}
 .robot-bottom{display:flex;align-items:center;gap:clamp(16px,2vw,36px);flex-wrap:wrap;margin-top:clamp(21px,2.2vw,39px)}
 .robot-link{border-radius:100px;background:#cbff3b;color:#111503;font-weight:700;padding:.86em 1.32em;font-size:clamp(.86rem,1vw,1.05rem);line-height:1.3}
@@ -128,11 +131,12 @@
 </section>
 <section class="page research" id="research">
  <div class="section-title"><h2>Research<span>.</span></h2><button class="pill small" data-lab aria-haspopup="dialog"><svg><use href="#finger"/></svg>Open Touch Lab</button></div>
- <a class="robot-feature" id="robot" href="/robot/" aria-label="Explore ROBOT, a featured open-source project with an interactive dual-arm assembly demo">
+ <a class="robot-feature" id="robot" href="/robot/" aria-label="Explore ROBOT — Loop + Reinforcement Learning, with an interactive dual-arm assembly demo">
   <div class="robot-text">
    <div class="robot-meta">Featured project</div>
    <h3>ROBOT</h3>
-   <p>An open-source toolkit for recording robot demonstrations, checking sensor data and learning from human corrections.</p>
+   <strong class="robot-concept">Loop <span>+</span> Reinforcement Learning</strong>
+   <p>Record robot trials, review human corrections and test each new policy with one open-source toolkit.</p>
    <div class="robot-bottom">
     <span class="robot-link">Explore project <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></span>
     <span class="robot-stars"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 1.6 3.27 6.64 7.33 1.07-5.3 5.17 1.25 7.3-6.55-3.45-6.55 3.45 1.25-7.3-5.3-5.17 7.33-1.07z"/></svg>1,000+ GitHub stars</span>
@@ -186,7 +190,7 @@ rzaRQwOr6mwVc1WA4QkT+JsXpVSx6y+G7KLRO+ZkSo0XfluFpMfFD4z+XApyHTEnCUTnqO3VsuFc3gA9
    </article>
    <article class="study">
     <h3><button aria-expanded="false" aria-controls="robot-learning">Robot learning<svg><use href="#plus"/></svg></button></h3>
-    <div id="robot-learning" hidden><p>At Determ Technology I lead research on robot learning. We record demonstrations, inspect sensor data and test how well robots learn from human feedback. Our open-source toolkit, ROBOT, brings these steps together.</p><p class="source">ROBOT · Open-source robot toolkit</p><a class="inline-link" href="/robot/">Explore ROBOT</a> &nbsp; <a class="inline-link" href="https://github.com/dsta022/Loop-Engineering-for-VLA" target="_blank" rel="noopener">View on GitHub</a></div>
+    <div id="robot-learning" hidden><p>At Determ Technology I lead research on robot learning. With ROBOT, we record demonstrations, review human corrections and test new policies on real robots. In a reinforcement learning loop, rewards from each trial guide policy updates.</p><p class="source">ROBOT · Loop + Reinforcement Learning</p><a class="inline-link" href="/robot/">Explore ROBOT</a> &nbsp; <a class="inline-link" href="https://github.com/dsta022/Loop-Engineering-for-VLA" target="_blank" rel="noopener">View on GitHub</a></div>
    </article>
    <article class="study">
     <h3><button aria-expanded="false" aria-controls="causality">Causal inference<svg><use href="#plus"/></svg></button></h3>
