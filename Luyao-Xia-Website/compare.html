@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en-NZ">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>Luyao Xia — Mobile previews</title><link rel="icon" href="mark.svg"><style>
+@font-face{font-family:Inter;src:url(type/sans.woff)}
+*{box-sizing:border-box}body{background:#eae9e6;color:#181817;margin:0;font:16px Inter,sans-serif;display:grid;place-items:center;min-height:100svh}
+main{display:flex;align-items:center;justify-content:center;gap:clamp(12px,4vw,72px);padding:14px 0 28px}
+article{display:grid;gap:13px}
+header{display:flex;align-items:center;justify-content:space-between;font-size:16px}
+a{font-size:14px;color:inherit;text-underline-offset:4px}
+.frame{position:relative;width:calc(390px * var(--scale));height:calc(844px * var(--scale));box-shadow:0 7px 32px #0001;border-radius:17px;overflow:hidden}
+iframe{border:0;transform:scale(var(--scale));transform-origin:top left;position:absolute;inset:0;background:#fff}
+@media(max-width:640px){main{flex-direction:column;gap:30px}}
+</style></head>
+<body><main>
+<article><header>Night<a href="./?theme=night">Open full site</a></header><div class="frame"><iframe title="Night theme" src="./?theme=night" width="390" height="844"></iframe></div></article>
+<article><header>Day<a href="./?theme=day">Open full site</a></header><div class="frame"><iframe title="Day theme" src="./?theme=day" width="390" height="844"></iframe></div></article>
+</main><script>
+if(location.hash==='#research'){
+  for(const frame of document.querySelectorAll('iframe'))frame.src+='#research';
+  for(const link of document.querySelectorAll('article a'))link.hash='research';
+}
+function fit(){let s=innerWidth<=640?Math.min(1,(innerWidth-32)/390):Math.min(1,(innerWidth*.45)/390,Math.max(.63,(innerHeight-84)/844));document.documentElement.style.setProperty('--scale',s)}fit();addEventListener('resize',fit)</script></body></html>
