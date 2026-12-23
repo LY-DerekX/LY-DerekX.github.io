@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#050607">
-<title>ROBOT</title>
+<title>ROBOT — Loop + Reinforcement Learning</title>
 <link rel="canonical" href="https://luyaoxia.com/robot/">
-<meta name="description" content="Collect, audit and enrich multimodal robot datasets. Trace human feedback from robot demonstrations to policy updates.">
+<meta name="description" content="Explore the robot learning loop. Collect demonstrations, review human corrections and see how rewards guide policy updates in reinforcement learning.">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0NCAzNiIgZmlsbD0iI2NiZmYzNiI+PHBhdGggZD0iTTAgMzIgNSAxM0gxNEw5IDMyek0xMyAzMiAyMSAySDMwTDIyIDMyek0yNiAzMiAzMiA5SDQxTDM1IDMyeiIvPjwvc3ZnPgo=">
 <style>
 /* style.css */
@@ -623,6 +623,11 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 
 */
 </style>
+<style>
+.hero .eyebrow{font-size:clamp(.85rem,1.08vw,1.13rem);letter-spacing:.092em}
+@media(max-width:760px){.hero .eyebrow{font-size:clamp(.69rem,3.35vw,.9rem);letter-spacing:.062em;gap:8px}}
+@media(max-width:360px){.hero .eyebrow{letter-spacing:.025em}.hero .signal{width:21px}}
+</style>
 </head>
 <body>
 <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -836,9 +841,9 @@ BF1oz9r3ckIAAA==" fetchpriority="high" width="1536" height="1024" alt="">
     </div>
     <div class="wrap hero-contents">
       <div class="message">
-        <div class="eyebrow"><span class="signal" aria-hidden="true"></span>Open-source robot toolkit</div>
+        <div class="eyebrow"><span class="signal" aria-hidden="true"></span>Loop + Reinforcement Learning</div>
         <h1 id="title">Better data.<br><em>Better robots.</em></h1>
-        <p>Capture robot demonstrations, audit sensor data, and use human corrections to improve robot policies.</p>
+        <p>Record robot trials and human corrections. See how a reward for precise alignment can guide the next policy update.</p>
         <div class="actions">
           <a class="btn primary" id="watch" href="#lab"><svg class="icon" aria-hidden="true"><use href="#play"/></svg>Run 3D demo</a>
           <a class="btn secondary" href="#quick-start"><svg class="icon" aria-hidden="true"><use href="#terminal"/></svg>Quick start</a>
@@ -862,7 +867,7 @@ BF1oz9r3ckIAAA==" fetchpriority="high" width="1536" height="1024" alt="">
       <a href="#workflow" data-go="0"><svg class="icon"><use href="#capture"/></svg><span><strong>Capture</strong><small>RGB &amp; RGB-D recording</small></span></a>
       <a href="#workflow" data-go="1"><svg class="icon"><use href="#audit"/></svg><span><strong>Audit</strong><small>Episode quality checks</small></span></a>
       <a href="#workflow" data-go="2"><svg class="icon"><use href="#enrich"/></svg><span><strong>Enrich</strong><small>Language annotations</small></span></a>
-      <a href="#workflow" data-go="3"><svg class="icon"><use href="#improve"/></svg><span><strong>Improve</strong><small>Human feedback</small></span></a>
+      <a href="#workflow" data-go="3"><svg class="icon"><use href="#improve"/></svg><span><strong>Improve</strong><small>Reinforcement learning</small></span></a>
     </div>
   </section>
   <section class="lab wrap" id="lab" aria-labelledby="lab-heading">
@@ -899,7 +904,7 @@ BF1oz9r3ckIAAA==" fetchpriority="high" width="1536" height="1024" alt="">
         <span class="drag-note">Drag to orbit</span>
       </div>
       <div class="manual" hidden>
-        <div><strong>Align the core</strong><div id="align-note" aria-live="polite">Reduce the offset to 4 mm or less.</div></div>
+        <div><strong>Align the core</strong><div id="align-note" aria-live="polite">Reward 0 · Reduce offset to 4 mm or less.</div></div>
         <label>X <input type="range" id="x-dial" aria-label="Horizontal offset in millimetres" min="-36" max="36" value="24"><output for="x-dial">24 mm</output></label>
         <label>Z <input type="range" id="z-dial" aria-label="Depth offset in millimetres" min="-36" max="36" value="-16"><output for="z-dial">−16 mm</output></label>
         <div class="manual-actions"><button id="cancel-manual">Auto align</button><button class="fit">Insert core</button></div>
@@ -918,7 +923,7 @@ BF1oz9r3ckIAAA==" fetchpriority="high" width="1536" height="1024" alt="">
   </section>
   <section class="section wrap" id="workflow" aria-labelledby="flow-heading">
     <div class="eyebrow"><span class="signal" aria-hidden="true"></span>Workflow</div>
-    <h2 id="flow-heading">Inside the data loop<span>.</span></h2>
+    <h2 id="flow-heading">Inside the learning loop<span>.</span></h2>
     <div class="workflow-grid">
       <div class="steps">
         <div class="step active">
@@ -935,8 +940,8 @@ BF1oz9r3ckIAAA==" fetchpriority="high" width="1536" height="1024" alt="">
           <div id="step2" hidden><p>Define the task and evaluate progress. Save time-aligned descriptions of subtasks, events, and robot states alongside each reviewed episode.</p></div>
         </div>
         <div class="step">
-          <h3><button aria-controls="step3" aria-expanded="false"><svg class="icon"><use href="#improve"/></svg>Improve the policy<span></span></button></h3>
-          <div id="step3" hidden><p>Track when a human takes over or corrects an action. Weight those examples during training and check each new policy before deployment.</p></div>
+          <h3><button aria-controls="step3" aria-expanded="false"><svg class="icon"><use href="#improve"/></svg>Reinforcement learning<span></span></button></h3>
+          <div id="step3" hidden><p>Run the policy and score the outcome. A reinforcement learning algorithm uses rewards from repeated trials to update the policy. Test the new policy, review human interventions and repeat.</p></div>
         </div>
       </div>
       <div class="player data-preview" aria-label="Data from the simulated assembly">
@@ -2082,7 +2087,7 @@ function robotRenderer(canvas) {
     ['Capture','Two synchronized arms','Each height trace follows one gripper through the 32-second assembly.',plot('a')+plot('b')+rows([['Parts','Housing, core, lid']]),0],
     ['Audit','A blocked insertion','All sensor streams can be present even when a task fails. The first insertion needs a closer look.',rows([['13.4 s · First contact','28.8 mm offset','warn'],['Review threshold','4 mm'],['Episode decision','Review','warn']]),11.8],
     ['Enrich','From motion to language','Attach short descriptions to the moments that matter during recovery.',rows([['13.4 s','Contact with rim'],['15.4 s','Core retracted'],['18.3 s','Core realigned'],['20.5 s','Core seated']]),13.4],
-    ['Improve','A corrected approach','Compare the scripted attempt with a successful recovery, then try the alignment yourself in the simulator.',rows([['Initial offset','28.8 mm','warn'],['Corrected offset','0.0 mm'],['Final check','Lid locked']]),16]
+    ['Improve','A reward for alignment','In this simulation, the robot earns +1 if the core is within 4 mm of the target. Select Take control to try it. The demo shows the reward signal without training a policy.',rows([['First attempt · 28.8 mm','Reward 0','warn'],['After correction · 0.0 mm','Reward +1'],['Final check','Lid locked']]),11.8]
   ];
   function reveal(i){
     steps.forEach((s,k)=>{
@@ -2257,7 +2262,7 @@ function robotRenderer(canvas) {
     }
     const ok=Math.hypot(...offset)<=.0400001;
     $('.fit').classList.toggle('in-range',ok);
-    $('#align-note').textContent=ok?'Aligned. Insert the core.':'Reduce the offset to 4 mm or less.';
+    $('#align-note').textContent=ok?'Reward +1 · Aligned. Insert the core.':'Reward 0 · Reduce offset to 4 mm or less.';
     update();
   }
   dialX.oninput=tune;dialZ.oninput=tune;
@@ -2272,7 +2277,7 @@ function robotRenderer(canvas) {
   function accept(auto){
     const result=offset;
     if(!auto&&Math.hypot(...result)>.0400001){
-      $('#align-note').textContent='Outside tolerance. Move both sliders toward zero.';
+      $('#align-note').textContent='Reward 0 · Move both sliders toward zero.';
       return;
     }
     endManual();offset=auto?null:result;time=auto?16:18.3;
