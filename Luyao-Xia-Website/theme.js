@@ -2,8 +2,9 @@
  const root=document.documentElement;
  function set(theme){
   root.dataset.theme=theme;
-  document.querySelector('meta[name=theme-color]').content=theme==='night'?'#080808':'#fafaf8';
-  document.querySelectorAll('[data-look]').forEach(btn=>btn.setAttribute('aria-pressed',String(btn.dataset.look===theme)));
+  document.querySelector('meta[name=theme-color]').content=theme==='night'?'#0e0e0e':'#eeeeec';
+  const look=document.querySelector('.look'),other=theme==='night'?'Day':'Night';
+  if(look){look.title=other+' theme';look.setAttribute('aria-label','Switch to '+other.toLowerCase()+' theme')}
  }
  let start='night';
  try {if(localStorage.getItem('luyao-appearance')==='day')start='day'} catch{}
@@ -12,10 +13,11 @@
  set(start);
  document.addEventListener('DOMContentLoaded',()=>{
   set(start);
-  document.querySelectorAll('[data-look]').forEach(btn=>btn.onclick=()=>{
-    set(btn.dataset.look);
-    if(window===window.top){try{localStorage.setItem('luyao-appearance',btn.dataset.look);if(pinned)history.replaceState(null,'',location.pathname+location.hash)}catch{}}
+  document.querySelector('.look').onclick=()=>{
+    const theme=root.dataset.theme==='night'?'day':'night';
+    set(theme);
+    if(window===window.top){try{localStorage.setItem('luyao-appearance',theme);if(pinned)history.replaceState(null,'',location.pathname+location.hash)}catch{}}
     document.dispatchEvent(new Event('appearance'))
-  });
+  };
  });
 })();
