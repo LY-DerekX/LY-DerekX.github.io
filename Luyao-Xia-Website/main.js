@@ -1,11 +1,11 @@
 'use strict';
 (()=>{
 const one=(s,p=document)=>p.querySelector(s),all=(s,p=document)=>Array.from(p.querySelectorAll(s));
-const zone=new Intl.DateTimeFormat('en-GB',{timeZone:'Pacific/Auckland',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'});
-function tick(){one('#time').textContent=zone.format(new Date())}
-tick();setInterval(tick,1000);
-const nav=one('nav'),menu=one('.menu');
-function toggle(on){nav.classList.toggle('shown',on);menu.setAttribute('aria-expanded',String(on))}
+const nav=one('nav'),menu=one('.menu'),bar=one('header');
+// Over the first screen the bar is clear. It turns solid once the page moves or the menu opens.
+function edge(){bar.toggleAttribute('data-solid',scrollY>8||nav.classList.contains('shown'))}
+edge();addEventListener('scroll',edge,{passive:true});
+function toggle(on){nav.classList.toggle('shown',on);menu.setAttribute('aria-expanded',String(on));edge()}
 menu.onclick=()=>toggle(!nav.classList.contains('shown'));
 document.addEventListener('click',e=>{if(!menu.contains(e.target))toggle(false)});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&nav.classList.contains('shown')){toggle(false);menu.focus()}});
@@ -15,7 +15,6 @@ const spy=new IntersectionObserver(entries=>entries.forEach(e=>{
  if(e.isIntersecting)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current')
 }),{rootMargin:'-18% 0px -75%'});
 links.forEach(a=>spy.observe(one(a.hash)));
-one('#socials').append(one('.profiles').cloneNode(true));
 const portrait=one('.portrait img');
 function missingPortrait(){portrait.hidden=true;portrait.parentNode.classList.add('placeholder')}
 portrait.addEventListener('error',missingPortrait);if(portrait.complete&&!portrait.naturalWidth)missingPortrait();
@@ -195,25 +194,4 @@ all('.cite').forEach((button,i)=>button.onclick=()=>{
  copy(entry,'Citation copied')
 });
 one('.copy-mail').onclick=()=>copy(one('.reach>a').textContent,'Email copied');
-let ctx,main;
-const sound=one('#audio'),freeze=one('#freeze');
-function startAudio(){
- ctx=new AudioContext();main=ctx.createGain();main.gain.value=0;main.connect(ctx.destination);
- [110,164.81,220.24,277.18,329.63].forEach((f,i)=>{
-  const osc=ctx.createOscillator(),amp=ctx.createGain(),lfo=ctx.createOscillator(),mod=ctx.createGain();
-  osc.frequency.value=f;amp.gain.value=.045/(1+i*.6);lfo.frequency.value=.035+i*.014;mod.gain.value=amp.gain.value*.73;
-  lfo.connect(mod);mod.connect(amp.gain);osc.connect(amp);amp.connect(main);lfo.start();osc.start();
- });
-}
-let enabled=false;
-sound.onclick=async()=>{
- try{if(!ctx)startAudio();await ctx.resume();enabled=!enabled;sound.setAttribute('aria-pressed',String(enabled));one('.audioLabel').textContent=enabled?'Sound on':'Sound off';main.gain.setTargetAtTime(enabled?.88:0,ctx.currentTime,.22)}
- catch{notify('Audio is unavailable in this browser')}
-};
-document.addEventListener('visibilitychange',()=>{if(ctx&&enabled){if(document.hidden)ctx.suspend();else ctx.resume()}});
-document.addEventListener('note',e=>{
- if(!ctx||!enabled)return;
- const now=ctx.currentTime,osc=ctx.createOscillator(),a=ctx.createGain();osc.frequency.value=[293.66,329.63,440,493.88,554.37,659.25][Math.min(5,Math.floor(e.detail*6))]||440;
- a.gain.setValueAtTime(.00001,now);a.gain.exponentialRampToValueAtTime(.087,now+.024);a.gain.exponentialRampToValueAtTime(.00001,now+1.7);osc.connect(a);a.connect(main);osc.start();osc.stop(now+1.8)
-});
 })();
