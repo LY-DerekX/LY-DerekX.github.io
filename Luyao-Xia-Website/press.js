@@ -7,7 +7,7 @@
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const ease = (rate, dt) => 1 - Math.exp(-rate * dt);
 const pause = ms => new Promise(done => setTimeout(done, ms));
-const calm = matchMedia('(prefers-reduced-motion: reduce)');
+const calm = matchMedia('(prefers-reduced-motion: reduce)'), hovers = matchMedia('(hover: hover)');
 const folder = new URL('.', document.currentScript.src).href;
 
 // Feel of the sheet, in px on a 1440 x 780 stage
@@ -28,6 +28,8 @@ uniform vec4 uBall;                  // x, y, radius, height of its lowest point
 uniform vec4 uSpot;                  // hidden stiff spot: x, y, radius, glow
 uniform vec4 uTip;                   // fingertip x, y, width of the picture, how far the light has climbed
 uniform vec2 uAnchor,uTurn,uAxis;    // fingertip in the picture; cos and sin of its turn; which way the arm leads away
+uniform vec4 uKey[4],uDown;          // raised keys: centre x, y, half length, half height; how far each is pressed
+uniform float uKeyTop;               // nothing raised above this line
 out vec4 o;
 const vec3 HOT=vec3(1.,.0823,.0052); // #ff510f in linear light
 vec3 lin(vec3 c){return mix(c/12.92,pow((c+.055)/1.055,vec3(2.4)),step(.04045,c));}
@@ -65,13 +67,29 @@ float handShade(vec2 p){vec2 off=vec2(6.,9.)*uUnit+max(uBall.w,0.)*vec2(.84,1.06
   float up=max(lead,0.)/uTip.z,soft=clamp(up*2.4,0.,1.);vec2 uv=artUV(q);
   float a=art(q,clamp(3.4+up*8.,3.4,7.)).a*smoothstep(0.,.012+.085*soft,uv.x)*smoothstep(0.,.012+.085*soft,1.-uv.y);
   return a*(1.-smoothstep(.10,.74,up))*smoothstep(uUnit*-30.,uUnit*10.,along);}
+// four soft keys moulded into the sheet
+struct Keys{vec2 slope;float shade,ring,spill,face;};
+Keys keys(vec2 p){
+  Keys o=Keys(vec2(0.),0.,0.,0.,0.);if(p.y<uKeyTop)return o;
+  for(int i=0;i<4;i++){
+    vec4 k=uKey[i];float down=uDown[i],up=1.-.86*down,H=9.*up;vec2 q=p-k.xy;
+    vec2 v=vec2(sign(q.x)*max(abs(q.x)-(k.z-k.w),0.),q.y);float l=length(v),d=l-k.w;if(d>70.)continue;
+    vec2 n=v/max(l,1e-3);float e=.7/uPx,in1=1.-smoothstep(-e,e,d);
+    vec2 m=q/k.zw;                   // a short rolled edge, then a gently domed top
+    o.slope+=in1*(n*2.1*up*exp(min(d,0.)/2.5)+vec2(4.*m.x*m.x*m.x/k.z,2.*m.y/k.w)*3.3*mix(.35,1.,up));
+    vec2 c=q-vec2(.84,1.06)*H*1.2;float s=length(vec2(max(abs(c.x)-(k.z-k.w),0.),c.y))-k.w,b=4.+H*.9;
+    float thrown=1.-smoothstep(-b,b,s),touch=exp(-max(d,0.)/2.6);
+    o.shade=max(o.shade,(1.-in1)*max(thrown*.82,touch*.74)*mix(.45,1.,up));
+    float out1=max(d,0.);o.ring=max(o.ring,down*exp(-abs(d-.4)/1.7));o.spill=max(o.spill,down*exp(-out1/13.)*smoothstep(70.,22.,out1)*(1.-in1*.80));
+    o.face=max(o.face,in1);}
+  return o;}
 float ballShadow(vec3 ro,vec3 rd,vec4 s,float k){   // k: apparent size of the light, so the edge blurs with distance
   vec3 oc=s.xyz-ro;float t=dot(oc,rd);if(t<=0.)return 1.;
   float d=length(oc-rd*t),e=k*t+.8;return smoothstep(-e,e,d-s.w);}
 float ballOcc(vec3 p,vec3 n,vec4 s){vec3 r=s.xyz-p;float l=max(length(r),s.w*.6);return clamp(dot(n,r)*s.w*s.w/(l*l*l),0.,1.);}
 void main(){
   vec2 p=vec2(gl_FragCoord.x,uSize.y*uPx-gl_FragCoord.y)/uPx;
-  vec3 f=field(p);float z=f.x;vec2 g=f.yz;
+  vec3 f=field(p);float z=f.x;Keys K=keys(p);vec2 g=f.yz+K.slope;
   vec2 X=p-uPull*gPull;              // the sheet, and the type on it, is drawn in toward the probe
   float k=pow(ink(X),uNight>.5?1.12:.72);
   float e=uUnit*1.6;                 // type is debossed a hair, so its edges catch the light
@@ -109,6 +127,8 @@ void main(){
     vec3 black=vec3(.0040)+vec3(.0125)*lit+vec3(.42)*pow(max(dot(nk,H),0.),26.)*sh*.30;
     col=mix(col,black,k);
     col=mix(col,mix(vec3(1.,.27,.055),vec3(1.,.44,.15),exp(-qd*2.6))*(.72+.28*lit),clamp(glow*1.05,0.,1.)*(1.-.62*k));
+    col*=mix(vec3(1.),vec3(.50,.465,.45),K.shade*sh);
+    col=mix(col,vec3(1.,.13,.012)*(.74+.26*lit),clamp(K.ring*.92+K.spill*.24,0.,1.));
     col*=mix(vec3(1.),vec3(.56,.525,.515),hs);
     float a=lin(vec3(.93)).x;col=mix(col,a+(1.-a)*tanh((col-a)/(1.-a)),step(a,col));
     if(h.a>.002)col=mix(col,handLight(h.rgb,p),h.a);
@@ -138,6 +158,8 @@ void main(){
     float level=z/(uUnit*7.),fw=fwidth(level);
     float line=(1.-smoothstep(.55,1.45,abs(fract(level-.5)-.5)/max(fw,1e-4)))*smoothstep(.75,1.6,level)*smoothstep(.55,.2,fw);
     col=mix(col,HOT*1.15,line*.85*(1.-k)*uForce);
+    vec3 kl=vec3(.90,.95,1.)*K.face*(.0042+max(gl-g0,0.)*.50+sheen*.034);   // the keys keep their share of the light on the dark side
+    col+=kl*(1.-.35*key);col*=1.-.80*K.shade;col+=HOT*(K.ring*.95+K.spill*.17)+vec3(1.,.42,.14)*K.ring*K.ring*.22;
     vec3 lamp=mix(HOT*1.05,vec3(1.,.50,.20),exp(-qd*2.4));
     col=mix(col,lamp*mix(.95,1.1,k),clamp(glow,0.,1.)*mix(.86,.80,k));
     col*=1.-.55*hs;if(h.a>.002)col=mix(col,handLight(h.rgb,p)*1.45,h.a);
@@ -149,11 +171,12 @@ void main(){
 }`;
 
 class Sheet {
-  /* Markup: h1 with the name, [data-print] on every text printed on the sheet, [data-probe] on the full stop */
+  /* Markup: h1 with the name, [data-print] on every text printed on the sheet, [data-probe] on the full stop, [data-key] on up to four links that become raised keys */
   constructor(stage, { night = false, say = () => {} } = {}) {
     this.stage = stage; this.say = say; this.night = night;
     this.canvas = stage.querySelector('canvas'); this.name = stage.querySelector('h1');
     this.dot = stage.querySelector('[data-probe]'); this.texts = [...stage.querySelectorAll('[data-print]')];
+    this.keys = [...stage.querySelectorAll('[data-key]')].slice(0, 4); this.sunk = [0, 0, 0, 0]; this.down = false;
     this.gl = this.canvas.getContext('webgl2', { alpha: false, antialias: false, failIfMajorPerformanceCaveat: true });
     this.p = { x: 0, y: 0, vx: 0, vy: 0, b: 0, vb: 0 };                     // the ball: place, speed, height of its lowest point
     this.aim = { x: 0, y: 0, force: 0, gap: 0, rest: true, quick: false };   // where it should be, and how hard it should press
@@ -196,7 +219,8 @@ class Sheet {
   box(el) { const a = this.canvas.getBoundingClientRect(), b = el.getBoundingClientRect(); return { x: b.left - a.left, y: b.top - a.top, w: b.width, h: b.height }; }
   fit() {
     const r = this.canvas.getBoundingClientRect(); this.w = Math.max(1, r.width); this.h = Math.max(1, r.height);
-    this.side = getComputedStyle(this.stage).getPropertyValue('--arm').trim() === 'side';                 // set in the style sheet
+    const css = getComputedStyle(this.stage), set = name => css.getPropertyValue(name).trim();             // two switches live in the style sheet
+    this.side = set('--arm') === 'side'; this.fixed = set('--tour') === 'off';
     this.unit = clamp(this.side ? parseFloat(getComputedStyle(this.name).fontSize) / 296 : Math.min(this.w / 1440, this.h / 780), .56, 1.35);
     this.cell = clamp(Math.sqrt(this.w * this.h / 34000), 4, 7); this.pad = 5;
     this.nx = Math.ceil(this.w / this.cell) + 11; this.ny = Math.ceil(this.h / this.cell) + 11;
@@ -206,6 +230,7 @@ class Sheet {
     const turn = this.side ? -.78 : .62; this.turn = [Math.cos(turn), Math.sin(turn)]; this.axis = [Math.cos(.82 + turn), -Math.sin(.82 + turn)];
     this.arm = this.side ? this.h * .74 : Math.max(this.h * 1.02, this.w * .54); this.plan = null;
     this.rest(true); this.force = this.reach = this.glow = 0; this.hide(this.side ? { x: n.x + n.w * .80, y: n.y + n.h * .60 } : { x: n.x + n.w * .636, y: n.y + n.h * .55 });
+    this.pads = new Float32Array(16).fill(-1e4); this.keys.forEach((el, i) => { const b = this.box(el); this.pads.set([b.x + b.w / 2, b.y + b.h / 2, b.w / 2, b.h / 2], i * 4); });
     if (this.still) { this.relax(80); this.z.set(this.s); this.reach = .10; this.force = .06; }
     this.resolve();
   }
@@ -294,6 +319,7 @@ class Sheet {
     gl.uniform1f(u.uForce, clamp(this.force, 0, 1)); gl.uniform1f(u.uPull, PULL * unit);
     gl.uniform4f(u.uBall, p.x, p.y, this.home.r, p.b); gl.uniform4f(u.uSpot, lit.x, lit.y, lit.r * 1.25, this.glow);
     gl.uniform4f(u.uTip, p.x, p.y, this.arm * (1 + p.b / (1600 * unit)), this.reach); gl.uniform2f(u.uAnchor, ...this.tip); gl.uniform2f(u.uTurn, ...this.turn); gl.uniform2f(u.uAxis, ...this.axis);
+    gl.uniform4fv(u['uKey[0]'], this.pads); gl.uniform4f(u.uDown, ...this.sunk); gl.uniform1f(u.uKeyTop, Math.min(...this.keys.map((_, i) => this.pads[i * 4 + 1])) - 95);
     gl.drawArrays(gl.TRIANGLES, 0, 3); this.dirty = false;
   }
 
@@ -307,6 +333,13 @@ class Sheet {
     const A = m ? at(.88, .26) : at(.245, .45), B = m ? at(.66, .24) : at(.83, .40), C = [x - (m ? 44 : 62) * u, y + (m ? 26 : 46) * u], S = [x, y], away = [x + 96 * u, y - 190 * u];
     return [[.95, A, 0], [1.25, A, 1], [.30, A, 0], [1.05, B, 0], [1.05, B, 1], [.30, B, 0], [.95, C, 0], [1.05, C, 1], [1.55, S, 1], [1.7, away, 0]];
   }
+  /* The raised keys sink under the pointer or the keyboard focus, quickly, and come back slowly */
+  press(dt) {
+    this.keys.forEach((el, i) => {
+      const want = el.matches(':active') ? 1 : el.matches(hovers.matches ? ':hover,:focus-visible' : ':focus-visible') ? .55 : 0, gap = want - this.sunk[i];
+      if (Math.abs(gap) > .003) { this.sunk[i] += gap * (calm.matches ? 1 : ease(gap > 0 ? 20 : 8, dt)); this.dirty = true; } else this.sunk[i] = want;
+    });
+  }
   /* Runs every frame, before the physics */
   think(dt) {
     const a = this.aim, h = this.home;
@@ -318,7 +351,7 @@ class Sheet {
     if (this.after > 0 && (this.after -= dt) <= 0) { this.hide(); this.say(''); }
     if (this.busy > 0 && (this.busy -= dt) <= 0 && !this.down && !a.rest) this.rest();
     if (!this.found) this.say(a.force > .5 && (this.plan || this.busy > 0) ? this.firm(this.p.x, this.p.y) > .30 ? 'near' : 'soft' : '');
-    if (this.busy > 0 || this.quiet) return;
+    if (this.busy > 0 || this.quiet || this.fixed) return;
     if (!this.plan) { if ((this.next -= dt) > 0) return; this.plan = this.tour(); this.left = 0; }
     if ((this.left -= dt) > 0) return;
     const leg = this.plan.shift(); if (!leg) { this.plan = null; this.next = 14; this.rest(); return; }
@@ -341,8 +374,10 @@ class Sheet {
     on(window, 'pointerup', () => { if (this.down) { this.down = false; if (a.quick) a.force = .46; } });
     on(window, 'pointercancel', () => { if (this.down) home(); }); on(stage, 'pointerleave', () => { if (!this.down) home(); });
     // redraw when something moves the type: a new size, a late font, a translated page, another screen
-    const size = new ResizeObserver(() => { const n = this.box(this.name).w; if (Math.abs(canvas.clientWidth - this.w) > .5 || Math.abs(canvas.clientHeight - this.h) > .5 || Math.abs(n - this.wide) > 1) { this.wide = n; this.fit(); } });
-    this.wide = this.box(this.name).w; size.observe(canvas); size.observe(this.name);
+    const type = () => [this.name, ...this.keys].reduce((sum, el) => sum + this.box(el).w, 0);
+    const size = new ResizeObserver(() => { const n = type(); if (Math.abs(canvas.clientWidth - this.w) > .5 || Math.abs(canvas.clientHeight - this.h) > .5 || Math.abs(n - this.wide) > 1.5) { this.wide = n; this.fit(); } });
+    this.wide = type(); [canvas, this.name, ...this.keys].forEach(el => size.observe(el));
+    this.keys.forEach(el => el.addEventListener('touchstart', () => {}, { passive: true }));             // iPhones only report a press on elements that listen for touch
     const text = new MutationObserver(() => { this.print(); this.stir(); }); this.texts.forEach(el => text.observe(el, { characterData: true, subtree: true, childList: true }));
     const view = new IntersectionObserver(([e]) => { this.away = !e.isIntersecting; }); view.observe(canvas);
     const screen = () => { const m = matchMedia(`(resolution: ${devicePixelRatio}dppx)`), changed = () => { this.resolve(); screen(); }; m.addEventListener('change', changed, { once: true }); }; screen();
@@ -357,7 +392,7 @@ class Sheet {
       this.raf = requestAnimationFrame(tick); const gap = (now - last) / 1000 || .016, dt = Math.min(.05, gap); last = now;
       if (document.hidden || this.away) { drew = false; return; }
       if (drew) this.pace(gap); if (this.still) return;
-      this.think(dt); const a = this.aim, moved = a.x !== this.ax || a.y !== this.ay || a.force !== this.af || a.gap !== this.ag; this.ax = a.x; this.ay = a.y; this.af = a.force; this.ag = a.gap;
+      this.press(dt); this.think(dt); const a = this.aim, moved = a.x !== this.ax || a.y !== this.ay || a.force !== this.af || a.gap !== this.ag; this.ax = a.x; this.ay = a.y; this.af = a.force; this.ag = a.gap;
       if (moved || this.energy > .02) { const n = clamp(Math.round(dt * 120), 1, 5); for (let i = 0; i < n; i++) this.step(dt / n); }   // asleep while nothing moves
       if ((drew = this.energy > .06 || this.dirty)) this.draw();
     }; this.raf = requestAnimationFrame(tick);

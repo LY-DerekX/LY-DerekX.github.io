@@ -232,7 +232,8 @@ h2{letter-spacing:-.065em}
 [data-theme=night] .stage{background:#0e0e0e}
 @supports(width:1cqw){.stage>*{--room:calc(100cqw - 2*var(--gutter))}}
 .stage canvas{position:absolute;inset:0;display:block;width:100%;height:100%;opacity:0}
-.stage h1{position:absolute;left:var(--gutter);bottom:clamp(120px,21svh,190px);margin:0 0 0 -.055em;font:680 min(calc(var(--room)*.234),62svh)/.8 "Inter Name",Inter,Arial,sans-serif;letter-spacing:-.05em;white-space:nowrap}
+/* The second value keeps the tail of the y clear of the text below it on low, wide windows */
+.stage h1{position:absolute;left:var(--gutter);bottom:max(clamp(120px,21svh,190px),calc(clamp(26px,5svh,48px) + 2.9*clamp(1rem,1.3vw,1.25rem) + .164em + 18px));margin:0 0 0 -.055em;font:680 min(calc(var(--room)*.234),62svh)/.8 "Inter Name",Inter,Arial,sans-serif;letter-spacing:-.05em;white-space:nowrap}
 [data-probe]{display:inline-block;width:.196em;height:.196em;margin-left:.075em;border-radius:50%;background:#ff510f}
 .foot{position:absolute;left:var(--gutter);right:var(--gutter);bottom:clamp(26px,5svh,48px);display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:end;align-items:last baseline;gap:14px 28px;letter-spacing:-.011em}
 .say,.hint{font-size:clamp(1rem,1.3vw,1.25rem);line-height:1.45;white-space:nowrap}
@@ -242,36 +243,59 @@ h2{letter-spacing:-.065em}
 .hint button{width:44px;height:44px;margin:-10px -12px -10px 0;color:var(--muted)}
 .hint button:hover{color:var(--ink)}
 .hint button svg{width:15px;height:15px}
-.links{display:flex;justify-content:flex-end;gap:26px;font-size:1rem;white-space:nowrap}
-.links a{padding:6px 0;margin:-6px 0}
-.links a:hover{color:var(--orange)}
+/* Raised keys. press.js moulds them into the sheet; these backgrounds stand in until it runs, or without WebGL2 */
+.links{display:flex;justify-content:flex-end;gap:14px;margin:-10px 0;font-size:1rem;white-space:nowrap}
+.links a{display:flex;align-items:center;justify-content:center;height:46px;padding:0 20px;border-radius:23px;background:linear-gradient(150deg,#fafaf8,#dededb);box-shadow:inset 1px 1px 1px #fff,inset -1px -2px 4px #00000024,8px 10px 16px #00000026,2px 3px 5px #0000001c}
+.links a:hover{transform:scale(.985)}
+.links a:active{transform:scale(.965)}
+[data-theme=night] .links a{background:linear-gradient(150deg,#2b2b2b,#131313);box-shadow:inset 1px 1px 1px #ffffff40,inset -1px -2px 4px #000,8px 10px 16px #000}
 .stage[data-live] canvas{opacity:1;transition:opacity .3s}
 /* data-live: all = everything is drawn, name = only the name is (slow machine), still = drawn once and not moving (no graphics card) */
 .stage[data-live] h1,.stage[data-live]:not([data-live=name]) :is(.say,.say a){color:transparent;transition:color 0s .3s}
 .stage[data-live]:not([data-live=name]) .say a:not(:hover){text-decoration-color:transparent}
 .stage[data-live]:not([data-live=still]) .hint{visibility:visible}
 .stage[data-live] [data-probe]{background:none}
-@media(max-width:1100px){
- .stage h1{bottom:clamp(168px,25svh,240px)}
+.stage[data-live] .links a{background:none;box-shadow:none;transition:transform .12s,background 0s .3s,box-shadow 0s .3s}
+@media(max-width:1279px){
+ .stage h1{bottom:max(clamp(168px,25svh,240px),calc(clamp(26px,5svh,48px) + 102px + .164em))}
  .foot{grid-template-columns:auto minmax(0,1fr)}
  .hint{grid-column:1/-1;order:-1;justify-content:flex-start}
 }
-@media(max-width:800px){
+/* Narrow or upright: everything under the name in one column */
+@media(max-width:940px),(max-aspect-ratio:1/1){
  .stage{min-height:540px}
- .stage h1{bottom:236px}
+ .stage h1{bottom:240px}
  .foot{display:flex;flex-direction:column;align-items:flex-start;gap:14px;bottom:max(26px,env(safe-area-inset-bottom))}
  .hint{order:0}
  .say{white-space:normal}
- .links{flex-wrap:wrap;justify-content:flex-start;gap:10px 16px;font-size:.97rem}
+ .links{margin:2px 0 0}
 }
-@media(max-width:374px){.say{font-size:.9rem}.links{font-size:.93rem;column-gap:13px}}
-/* Phones on their side: everything still fits on one screen */
-@media(max-height:500px) and (min-aspect-ratio:1/1){.stage{min-height:350px}.stage h1{bottom:150px}}
-@media(max-height:500px) and (min-aspect-ratio:1/1) and (max-width:800px){.stage h1{bottom:182px}}
+@media(max-width:600px){
+ .links{width:100%;gap:8px;font-size:.95rem}
+ .links a{flex:auto;height:44px;padding:0 5px}
+ .links .long{display:none}
+}
+@media(max-width:374px){.say{font-size:.9rem}.links{font-size:.9rem;gap:7px}}
 /* Upright screens: the name takes two lines and the arm comes in from the side, clear of it */
 @media(max-aspect-ratio:1/1){
  .stage{--arm:side}
  .stage h1{margin-left:-.06em;font-size:min(calc(var(--room)*.396),calc((max(100svh,540px) - 324px)/1.68));line-height:.84}
  .stage h1 span{display:block}
 }
-@media print{.stage canvas,.hint{display:none}.stage[data-live] :is(h1,.say,.say a){color:var(--ink)}.stage[data-live] [data-probe]{background:#ff510f}}
+/* Phones on their side: one screen holds the name, the text and the keys. No room for the hint or its pause button, so the hand does not explore by itself */
+@media(max-height:500px) and (min-aspect-ratio:1/1){
+ .stage{min-height:350px;--tour:off}
+ .stage h1{bottom:calc(92px + .164em)}
+ .hint{display:none}
+ .foot{display:grid;grid-template-columns:auto auto;justify-content:space-between;align-items:end;align-items:last baseline}
+ .say{white-space:nowrap}
+ .links{width:auto;margin:-10px 0;gap:10px;font-size:.94rem}
+ .links a{height:44px;padding:0 14px}
+ .links .long{display:none}
+}
+@media(max-height:500px) and (min-aspect-ratio:1/1) and (max-width:800px){
+ .stage h1{bottom:calc(144px + .164em)}
+ .foot{display:flex;align-items:flex-start;gap:12px}
+ .links{margin:0}
+}
+@media print{.stage canvas,.hint{display:none}.links a{background:none!important;box-shadow:none!important}.stage[data-live] :is(h1,.say,.say a){color:var(--ink)!important}.stage[data-live] [data-probe]{background:#ff510f}}
