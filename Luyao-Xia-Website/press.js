@@ -68,9 +68,9 @@ float handShade(vec2 p){vec2 off=vec2(6.,9.)*uUnit+max(uBall.w,0.)*vec2(.84,1.06
   float a=art(q,clamp(3.4+up*8.,3.4,7.)).a*smoothstep(0.,.012+.085*soft,uv.x)*smoothstep(0.,.012+.085*soft,1.-uv.y);
   return a*(1.-smoothstep(.10,.74,up))*smoothstep(uUnit*-30.,uUnit*10.,along);}
 // four soft keys moulded into the sheet
-struct Keys{vec2 slope;float shade,ring,spill,face;};
+struct Keys{vec2 slope,back;float shade,ring,spill,face;};
 Keys keys(vec2 p){
-  Keys o=Keys(vec2(0.),0.,0.,0.,0.);if(p.y<uKeyTop)return o;
+  Keys o=Keys(vec2(0.),vec2(0.),0.,0.,0.,0.);if(p.y<uKeyTop)return o;
   for(int i=0;i<4;i++){
     vec4 k=uKey[i];float down=uDown[i],up=1.-.86*down,H=9.*up;vec2 q=p-k.xy;
     vec2 v=vec2(sign(q.x)*max(abs(q.x)-(k.z-k.w),0.),q.y);float l=length(v),d=l-k.w;if(d>70.)continue;
@@ -81,7 +81,7 @@ Keys keys(vec2 p){
     float thrown=1.-smoothstep(-b,b,s),touch=exp(-max(d,0.)/2.6);
     o.shade=max(o.shade,(1.-in1)*max(thrown*.82,touch*.74)*mix(.45,1.,up));
     float out1=max(d,0.);o.ring=max(o.ring,down*exp(-abs(d-.4)/1.7));o.spill=max(o.spill,down*exp(-out1/13.)*smoothstep(70.,22.,out1)*(1.-in1*.80));
-    o.face=max(o.face,in1);}
+    o.back+=in1*q*.05*smoothstep(.55,1.,down);o.face=max(o.face,in1);}      // pushed all the way in, a key is further away and its label a little smaller
   return o;}
 float ballShadow(vec3 ro,vec3 rd,vec4 s,float k){   // k: apparent size of the light, so the edge blurs with distance
   vec3 oc=s.xyz-ro;float t=dot(oc,rd);if(t<=0.)return 1.;
@@ -90,10 +90,11 @@ float ballOcc(vec3 p,vec3 n,vec4 s){vec3 r=s.xyz-p;float l=max(length(r),s.w*.6)
 void main(){
   vec2 p=vec2(gl_FragCoord.x,uSize.y*uPx-gl_FragCoord.y)/uPx;
   vec3 f=field(p);float z=f.x;Keys K=keys(p);vec2 g=f.yz+K.slope;
-  vec2 X=p-uPull*gPull;              // the sheet, and the type on it, is drawn in toward the probe
+  vec2 X=p-uPull*gPull*(1.-K.face)+K.back;   // the sheet, and the type on it, is drawn in toward the probe. The keys keep their shape
   float k=pow(ink(X),uNight>.5?1.12:.72);
   float e=uUnit*1.6;                 // type is debossed a hair, so its edges catch the light
   vec2 bev=vec2(inkSoft(X+vec2(e,0.),2.2)-inkSoft(X-vec2(e,0.),2.2),inkSoft(X+vec2(0.,e),2.2)-inkSoft(X-vec2(0.,e),2.2));
+  bev*=1.-.7*K.face;                 // small type on a key stays crisp
   float hc=uBall.w+uBall.z;          // height of the ball's centre above the resting sheet
   vec3 P=vec3(p,-z);vec4 S=vec4(uBall.xy,hc,uBall.z);
   vec2 qs=(p-uSpot.xy)/uSpot.z;float qd=dot(qs,qs),glow=uSpot.w*(.80*exp(-pow(qd,1.5)*1.25)+.20*exp(-qd*.28));
@@ -147,7 +148,7 @@ void main(){
     vec3 H=normalize(L+V);float gl=pow(max(dot(n,H),0.),34.)*.9+pow(max(dot(n,H),0.),7.)*.05;
     float g0=pow(H.z,34.)*.9+pow(H.z,7.)*.05;
     vec3 gel=vec3(.0021,.0021,.0023)*(1.+1.6*key)+vec3(.86,.93,1.)*(max(gl-g0,0.)*.40+sheen*.018)*key*ao;
-    vec3 white=vec3(.86,.85,.83)*(.10+.80*max(dot(nb,L),0.)/L.z)*key*ao+vec3(.80,.90,1.)*max(gl-g0,0.)*.35*key;
+    vec3 white=vec3(.86,.85,.83)*(.10+.80*max(dot(nb,L),0.)/L.z)*mix(key,1.,K.face)*ao+vec3(.80,.90,1.)*max(gl-g0,0.)*.35*key;
     col=mix(gel,white,k);
     vec3 to=S.xyz-P;float d2=dot(to,to),d1=sqrt(d2);vec3 T=to/d1;
     float on=.80+.70*uForce;
@@ -159,7 +160,7 @@ void main(){
     float line=(1.-smoothstep(.55,1.45,abs(fract(level-.5)-.5)/max(fw,1e-4)))*smoothstep(.75,1.6,level)*smoothstep(.55,.2,fw);
     col=mix(col,HOT*1.15,line*.85*(1.-k)*uForce);
     vec3 kl=vec3(.90,.95,1.)*K.face*(.0042+max(gl-g0,0.)*.50+sheen*.034);   // the keys keep their share of the light on the dark side
-    col+=kl*(1.-.35*key);col*=1.-.80*K.shade;col+=HOT*(K.ring*.95+K.spill*.17)+vec3(1.,.42,.14)*K.ring*K.ring*.22;
+    col+=kl*(1.-.35*key)*(1.-k);col*=1.-.80*K.shade;col+=HOT*(K.ring*.95+K.spill*.17)+vec3(1.,.42,.14)*K.ring*K.ring*.22;
     vec3 lamp=mix(HOT*1.05,vec3(1.,.50,.20),exp(-qd*2.4));
     col=mix(col,lamp*mix(.95,1.1,k),clamp(glow,0.,1.)*mix(.86,.80,k));
     col*=1.-.55*hs;if(h.a>.002)col=mix(col,handLight(h.rgb,p)*1.45,h.a);
@@ -222,7 +223,7 @@ class Sheet {
     const css = getComputedStyle(this.stage), set = name => css.getPropertyValue(name).trim();             // two switches live in the style sheet
     this.side = set('--arm') === 'side'; this.fixed = set('--tour') === 'off';
     this.unit = clamp(this.side ? parseFloat(getComputedStyle(this.name).fontSize) / 296 : Math.min(this.w / 1440, this.h / 780), .56, 1.35);
-    this.cell = clamp(Math.sqrt(this.w * this.h / 34000), 4, 7); this.pad = 5;
+    this.cell = clamp(Math.sqrt(this.w * this.h / 34000), 4, 7); this.pad = 5; this.tap = null;
     this.nx = Math.ceil(this.w / this.cell) + 11; this.ny = Math.ceil(this.h / this.cell) + 11;
     const grid = (k = 1) => new Float32Array(k * this.nx * this.ny); this.s = grid(); this.z = grid(); this.q = grid(); this.t1 = grid(); this.t2 = grid(); this.zz = grid(2);
     const d = this.box(this.dot), n = this.box(this.name); this.home = { x: d.x + d.w / 2, y: d.y + d.h / 2, r: d.w / 2 }; this.D = DEEPEST * this.unit;
@@ -257,10 +258,10 @@ class Sheet {
   print() {
     const gl = this.gl, c = this.page ||= document.createElement('canvas'), x = c.getContext('2d', { willReadFrequently: true }), q = this.px, o = this.canvas.getBoundingClientRect(), range = document.createRange();
     c.width = this.canvas.width; c.height = this.canvas.height; x.fillRect(0, 0, c.width, c.height); x.textBaseline = 'alphabetic';
-    for (const el of this.coarse ? [this.name] : this.texts) {
+    for (const el of this.coarse ? [this.name] : this.still ? this.texts.filter(el => !this.keys.includes(el)) : this.texts) {
       const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
       for (let t; (t = walk.nextNode());) {
-        const link = t.parentElement.closest('a'), css = getComputedStyle(t.parentElement), size = parseFloat(css.fontSize) * q; x.font = `${css.fontStyle} ${css.fontWeight} ${size}px ${css.fontFamily}`;
+        const link = t.parentElement.closest('a:not([data-key])'), css = getComputedStyle(t.parentElement), size = parseFloat(css.fontSize) * q; x.font = `${css.fontStyle} ${css.fontWeight} ${size}px ${css.fontFamily}`;
         const rise = x.measureText('x').fontBoundingBoxAscent;
         for (let i = 0; i < t.length; i++) {
           range.setStart(t, i); range.setEnd(t, i + 1); const r = range.getBoundingClientRect(); if (!r.width) continue;
@@ -288,15 +289,15 @@ class Sheet {
   /* One moment of time */
   step(dt) {
     const p = this.p, a = this.aim; this.time += dt;
-    const pull = a.quick ? 420 : 95, drag = 2 * Math.sqrt(pull);
+    const pull = this.tap ? 680 : a.quick ? 420 : 95, drag = 2 * Math.sqrt(pull), [lift, damp] = this.tap ? [640, 43] : [210, 21];
     p.vx += ((a.x - p.x) * pull - p.vx * drag) * dt; p.vy += ((a.y - p.y) * pull - p.vy * drag) * dt; p.x += p.vx * dt; p.y += p.vy * dt;
     const firm = this.firm(p.x, p.y), want = a.force > 0 ? -a.force * this.D / (1 + 1.9 * firm) : a.gap * this.unit;
-    p.vb += ((want - p.b) * 210 - p.vb * 21) * dt; p.b += p.vb * dt;
+    p.vb += ((want - p.b) * lift - p.vb * damp) * dt; p.b += p.vb * dt;
     const pressed = p.b < 0 && a.force > .5;
     this.force += ((p.b < 0 ? a.force * (a.rest ? .35 : 1) : 0) - this.force) * ease(9, dt);
     if (pressed && firm > .74) { this.held += dt; if (this.held > .42 && !this.found) { this.found = true; this.lit = this.spot; this.after = 3.2; this.say('found'); } } else this.held = Math.max(0, this.held - dt * 2);
     this.glow += ((this.found ? 1 : 0) - this.glow) * ease(this.found ? 4 : 2.4, dt);
-    this.reach += ((this.found ? 1.35 : p.b < 0 && !a.rest ? .22 + .62 * firm + .08 * a.force : p.b < 0 ? .10 : 0) - this.reach) * ease(5.5, dt);
+    this.reach += ((this.found ? 1.35 : this.tap?.hit ? .70 : p.b < 0 && !a.rest ? .22 + .62 * firm + .08 * a.force : p.b < 0 ? .10 : 0) - this.reach) * ease(5.5, dt);
     this.relax(5);
     // the sheet follows a press at once and comes back slowly, like flesh
     const { s, z } = this, up = ease(38, dt), slow = Math.exp(-2.1 * dt), more = -7 * dt / this.D; let e = 0;
@@ -336,13 +337,27 @@ class Sheet {
   /* The raised keys sink under the pointer or the keyboard focus, quickly, and come back slowly */
   press(dt) {
     this.keys.forEach((el, i) => {
-      const want = el.matches(':active') ? 1 : el.matches(hovers.matches ? ':hover,:focus-visible' : ':focus-visible') ? .55 : 0, gap = want - this.sunk[i];
+      const want = this.tap?.key === el ? (this.tap.hit ? 1 : .55) : el.matches(':active') ? 1 : el.matches(hovers.matches ? ':hover,:focus-visible' : ':focus-visible') ? .55 : 0, gap = want - this.sunk[i];
       if (Math.abs(gap) > .003) { this.sunk[i] += gap * (calm.matches ? 1 : ease(gap > 0 ? 20 : 8, dt)); this.dirty = true; } else this.sunk[i] = want;
     });
   }
+  /* A key was pressed: the finger flies over and taps it too */
+  send(key, x) {
+    const b = this.box(key), edge = Math.min(b.w / 2, b.h / 2 + 6); this.plan = null; this.opening = 9; this.busy = 0; this.down = false;
+    this.tap = { key, x: clamp(x ?? b.x + b.w / 2, b.x + edge, b.x + b.w - edge), y: b.y + b.h / 2, t: 0, hit: 0, sure: false };
+    this.next = 6; if (!this.found) this.say('');
+  }
+  /* Then it lifts off, flies home and sets the ball down again: the end of the opening */
+  lift() { this.tap = null; this.opening = 1.04; this.aim.force = 0; this.aim.quick = false; }
   /* Runs every frame, before the physics */
   think(dt) {
-    const a = this.aim, h = this.home;
+    const a = this.aim, h = this.home, tap = this.tap;
+    if (tap) {
+      tap.t += dt; const there = tap.hit || tap.t > .36 || Math.hypot(this.p.x - tap.x, this.p.y - tap.y) < 16;
+      Object.assign(a, { x: tap.x, y: tap.y, force: there ? .12 : 0, gap: 24, rest: false, quick: true });
+      if (tap.hit || there && this.p.b < 6) tap.hit += dt; if (tap.sure && tap.hit > .30) this.lift();
+      return;
+    }
     if (this.opening < 9) {
       const was = this.opening, now = this.opening += dt, passed = t => was < t && now >= t;
       if (this.busy > 0) this.opening = 9; else if (passed(1.05)) Object.assign(a, { x: h.x, y: h.y, gap: 30 }); else if (passed(1.6)) a.force = .92; else if (passed(2.15)) { this.rest(); this.opening = 9; }
@@ -366,19 +381,38 @@ class Sheet {
     const go = (e, force) => { const r = canvas.getBoundingClientRect(); Object.assign(a, { x: e.clientX - r.left, y: e.clientY - r.top, force, gap: 0, rest: false, quick: true }); this.plan = null; this.busy = 9; };
     const home = () => { this.down = false; this.rest(); };
     on(stage, 'pointermove', e => {
-      if (this.still || e.pointerType === 'touch' && !this.down) return;
+      if (this.still || this.tap || e.pointerType === 'touch' && !this.down) return;
       const press = free(e) || this.down; stage.style.cursor = press && e.pointerType === 'mouse' ? 'none' : '';   // the finger is the cursor
       if (press) go(e, this.down ? 1 : .46); else if (!a.rest) home();
     });
     on(stage, 'pointerdown', e => { if (this.still || e.button || !free(e)) return; this.down = true; if (e.pointerType === 'mouse') e.preventDefault(); go(e, 1); });
     on(window, 'pointerup', () => { if (this.down) { this.down = false; if (a.quick) a.force = .46; } });
-    on(window, 'pointercancel', () => { if (this.down) home(); }); on(stage, 'pointerleave', () => { if (!this.down) home(); });
+    on(window, 'pointercancel', () => { if (this.down) home(); }); on(stage, 'pointerleave', () => { if (!this.down && !this.tap) home(); });
+    // the keys: the finger sets off as soon as one is pressed, and the link opens once it has tapped
+    let left = 0, late, waiting = false, pass = false;
+    const plain = e => !e.button && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey && this.live && !this.still && !calm.matches;
+    const call = (key, e) => { clearTimeout(late); left = performance.now(); this.send(key, e.detail || e.type !== 'click' ? e.clientX - canvas.getBoundingClientRect().left : undefined); };   // from the keyboard: the middle
+    const visit = key => {
+      waiting = false; if (window !== window.top) { pass = true; key.click(); pass = false; return; }
+      const tab = window.open(key.href, '_blank'); if (tab) tab.opener = null; else location.assign(key.href);   // if the browser refuses a new tab, use this one
+    };
+    this.keys.forEach(key => {
+      on(key, 'pointerdown', e => { if (plain(e) && !waiting) call(key, e); });
+      on(key, 'click', e => {
+        if (pass || !plain(e)) return; e.preventDefault(); if (waiting) return;                           // a double click opens one tab
+        if (this.tap?.key !== key || this.tap.sure) call(key, e);
+        this.tap.sure = waiting = true; setTimeout(visit, Math.max(160, 470 - (performance.now() - left)), key);
+      });
+    });
+    const recall = () => { if (this.tap && !this.tap.sure) this.lift(); };                              // let go somewhere else: no click came, so the finger goes home
+    on(window, 'pointerup', () => { late = setTimeout(recall, 350); }); on(window, 'pointercancel', recall);   // a touch reports its click a moment late
     // redraw when something moves the type: a new size, a late font, a translated page, another screen
     const type = () => [this.name, ...this.keys].reduce((sum, el) => sum + this.box(el).w, 0);
     const size = new ResizeObserver(() => { const n = type(); if (Math.abs(canvas.clientWidth - this.w) > .5 || Math.abs(canvas.clientHeight - this.h) > .5 || Math.abs(n - this.wide) > 1.5) { this.wide = n; this.fit(); } });
     this.wide = type(); [canvas, this.name, ...this.keys].forEach(el => size.observe(el));
     this.keys.forEach(el => el.addEventListener('touchstart', () => {}, { passive: true }));             // iPhones only report a press on elements that listen for touch
     const text = new MutationObserver(() => { this.print(); this.stir(); }); this.texts.forEach(el => text.observe(el, { characterData: true, subtree: true, childList: true }));
+    on(document, 'visibilitychange', () => { this.drew = false; });                                    // time spent in another tab says nothing about speed
     const view = new IntersectionObserver(([e]) => { this.away = !e.isIntersecting; }); view.observe(canvas);
     const screen = () => { const m = matchMedia(`(resolution: ${devicePixelRatio}dppx)`), changed = () => { this.resolve(); screen(); }; m.addEventListener('change', changed, { once: true }); }; screen();
     // the browser may take the graphics card away: show the ordinary text until it is back
@@ -387,14 +421,14 @@ class Sheet {
   }
 
   start() {
-    let last = 0, drew = false; this.show(); this.energy = 9;
+    let last = 0; this.drew = false; this.show(); this.energy = 9;
     const tick = now => {
       this.raf = requestAnimationFrame(tick); const gap = (now - last) / 1000 || .016, dt = Math.min(.05, gap); last = now;
-      if (document.hidden || this.away) { drew = false; return; }
-      if (drew) this.pace(gap); if (this.still) return;
+      if (document.hidden || this.away) { this.drew = false; return; }
+      if (this.drew) this.pace(gap); if (this.still) return;
       this.press(dt); this.think(dt); const a = this.aim, moved = a.x !== this.ax || a.y !== this.ay || a.force !== this.af || a.gap !== this.ag; this.ax = a.x; this.ay = a.y; this.af = a.force; this.ag = a.gap;
       if (moved || this.energy > .02) { const n = clamp(Math.round(dt * 120), 1, 5); for (let i = 0; i < n; i++) this.step(dt / n); }   // asleep while nothing moves
-      if ((drew = this.energy > .06 || this.dirty)) this.draw();
+      if ((this.drew = this.energy > .06 || this.dirty)) this.draw();
     }; this.raf = requestAnimationFrame(tick);
   }
   stop() { cancelAnimationFrame(this.raf); }

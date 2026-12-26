@@ -246,8 +246,6 @@ h2{letter-spacing:-.065em}
 /* Raised keys. press.js moulds them into the sheet; these backgrounds stand in until it runs, or without WebGL2 */
 .links{display:flex;justify-content:flex-end;gap:14px;margin:-10px 0;font-size:1rem;white-space:nowrap}
 .links a{display:flex;align-items:center;justify-content:center;height:46px;padding:0 20px;border-radius:23px;background:linear-gradient(150deg,#fafaf8,#dededb);box-shadow:inset 1px 1px 1px #fff,inset -1px -2px 4px #00000024,8px 10px 16px #00000026,2px 3px 5px #0000001c}
-.links a:hover{transform:scale(.985)}
-.links a:active{transform:scale(.965)}
 [data-theme=night] .links a{background:linear-gradient(150deg,#2b2b2b,#131313);box-shadow:inset 1px 1px 1px #ffffff40,inset -1px -2px 4px #000,8px 10px 16px #000}
 .stage[data-live] canvas{opacity:1;transition:opacity .3s}
 /* data-live: all = everything is drawn, name = only the name is (slow machine), still = drawn once and not moving (no graphics card) */
@@ -255,7 +253,10 @@ h2{letter-spacing:-.065em}
 .stage[data-live]:not([data-live=name]) .say a:not(:hover){text-decoration-color:transparent}
 .stage[data-live]:not([data-live=still]) .hint{visibility:visible}
 .stage[data-live] [data-probe]{background:none}
-.stage[data-live] .links a{background:none;box-shadow:none;transition:transform .12s,background 0s .3s,box-shadow 0s .3s}
+.stage[data-live] .links a{background:none;box-shadow:none;transition:background 0s .3s,box-shadow 0s .3s,color 0s .3s}
+.stage[data-live=all] .links a{color:transparent}
+.stage:not([data-live=all]) .links a:hover{transform:scale(.985)}
+.stage:not([data-live=all]) .links a:active{transform:scale(.965)}
 @media(max-width:1279px){
  .stage h1{bottom:max(clamp(168px,25svh,240px),calc(clamp(26px,5svh,48px) + 102px + .164em))}
  .foot{grid-template-columns:auto minmax(0,1fr)}
@@ -298,4 +299,4 @@ h2{letter-spacing:-.065em}
  .foot{display:flex;align-items:flex-start;gap:12px}
  .links{margin:0}
 }
-@media print{.stage canvas,.hint{display:none}.links a{background:none!important;box-shadow:none!important}.stage[data-live] :is(h1,.say,.say a){color:var(--ink)!important}.stage[data-live] [data-probe]{background:#ff510f}}
+@media print{.skip,.stage canvas,.hint{display:none}.links a{background:none!important;box-shadow:none!important}.stage[data-live] :is(h1,.say,.say a,.links a){color:var(--ink)!important;transition:none!important}.stage[data-live] [data-probe]{background:#ff510f}}
