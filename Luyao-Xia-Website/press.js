@@ -297,7 +297,8 @@ class Sheet {
     this.force += ((p.b < 0 ? a.force * (a.rest ? .35 : 1) : 0) - this.force) * ease(9, dt);
     if (pressed && firm > .74) { this.held += dt; if (this.held > .42 && !this.found) { this.found = true; this.lit = this.spot; this.after = 3.2; this.say('found'); } } else this.held = Math.max(0, this.held - dt * 2);
     this.glow += ((this.found ? 1 : 0) - this.glow) * ease(this.found ? 4 : 2.4, dt);
-    this.reach += ((this.found ? 1.35 : this.tap?.hit ? .70 : p.b < 0 && !a.rest ? .22 + .62 * firm + .08 * a.force : p.b < 0 ? .10 : 0) - this.reach) * ease(5.5, dt);
+    if (this.tap?.hit) this.reach = Math.max(this.reach, Math.min(1.35, this.reach + 2.6 * dt));      // on a key the light climbs steadily until it fills the hand, in half a second
+    else this.reach += ((this.found ? 1.35 : p.b < 0 && !a.rest ? .22 + .62 * firm + .08 * a.force : p.b < 0 ? .10 : 0) - this.reach) * ease(5.5, dt);
     this.relax(5);
     // the sheet follows a press at once and comes back slowly, like flesh
     const { s, z } = this, up = ease(38, dt), slow = Math.exp(-2.1 * dt), more = -7 * dt / this.D; let e = 0;
@@ -344,7 +345,7 @@ class Sheet {
   /* A key was pressed: the finger flies over and taps it too */
   send(key, x) {
     const b = this.box(key), edge = Math.min(b.w / 2, b.h / 2 + 6); this.plan = null; this.opening = 9; this.busy = 0; this.down = false;
-    this.tap = { key, x: clamp(x ?? b.x + b.w / 2, b.x + edge, b.x + b.w - edge), y: b.y + b.h / 2, t: 0, hit: 0, sure: false };
+    this.tap = { key, x: clamp(x ?? b.x + b.w / 2, b.x + edge, b.x + b.w - edge), y: b.y + b.h / 2, t: 0, hit: 0, sure: false, gone: 0 };
     this.next = 6; if (!this.found) this.say('');
   }
   /* Then it lifts off, flies home and sets the ball down again: the end of the opening */
@@ -355,7 +356,8 @@ class Sheet {
     if (tap) {
       tap.t += dt; const there = tap.hit || tap.t > .36 || Math.hypot(this.p.x - tap.x, this.p.y - tap.y) < 16;
       Object.assign(a, { x: tap.x, y: tap.y, force: there ? .12 : 0, gap: 24, rest: false, quick: true });
-      if (tap.hit || there && this.p.b < 6) tap.hit += dt; if (tap.sure && tap.hit > .30) this.lift();
+      if (tap.hit || there && this.p.b < 6) tap.hit += dt;
+      if (tap.gone && (tap.gone += dt) > .22) this.lift();                                          // the link has opened, so let go
       return;
     }
     if (this.opening < 9) {
@@ -381,19 +383,21 @@ class Sheet {
     const go = (e, force) => { const r = canvas.getBoundingClientRect(); Object.assign(a, { x: e.clientX - r.left, y: e.clientY - r.top, force, gap: 0, rest: false, quick: true }); this.plan = null; this.busy = 9; };
     const home = () => { this.down = false; this.rest(); };
     on(stage, 'pointermove', e => {
-      if (this.still || this.tap || e.pointerType === 'touch' && !this.down) return;
+      if (this.still || this.tap && !this.tap.gone || e.pointerType === 'touch' && !this.down) return;
       const press = free(e) || this.down; stage.style.cursor = press && e.pointerType === 'mouse' ? 'none' : '';   // the finger is the cursor
-      if (press) go(e, this.down ? 1 : .46); else if (!a.rest) home();
+      if (press) { this.tap = null; go(e, this.down ? 1 : .46); } else if (!a.rest && !this.tap) home();
     });
     on(stage, 'pointerdown', e => { if (this.still || e.button || !free(e)) return; this.down = true; if (e.pointerType === 'mouse') e.preventDefault(); go(e, 1); });
     on(window, 'pointerup', () => { if (this.down) { this.down = false; if (a.quick) a.force = .46; } });
     on(window, 'pointercancel', () => { if (this.down) home(); }); on(stage, 'pointerleave', () => { if (!this.down && !this.tap) home(); });
-    // the keys: the finger sets off as soon as one is pressed, and the link opens once it has tapped
+    // the keys: the finger sets off as soon as one is pressed, and the link opens once the light has filled the hand.
+    // Safari and Firefox only let a click open a tab within a second, so this must stay below 1000
+    const full = 920;
     let left = 0, late, waiting = false, pass = false;
     const plain = e => !e.button && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey && this.live && !this.still && !calm.matches;
     const call = (key, e) => { clearTimeout(late); left = performance.now(); this.send(key, e.detail || e.type !== 'click' ? e.clientX - canvas.getBoundingClientRect().left : undefined); };   // from the keyboard: the middle
     const visit = key => {
-      waiting = false; if (window !== window.top) { pass = true; key.click(); pass = false; return; }
+      waiting = false; if (this.tap) this.tap.gone = .001; if (window !== window.top) { pass = true; key.click(); pass = false; return; }
       const tab = window.open(key.href, '_blank'); if (tab) tab.opener = null; else location.assign(key.href);   // if the browser refuses a new tab, use this one
     };
     this.keys.forEach(key => {
@@ -401,7 +405,7 @@ class Sheet {
       on(key, 'click', e => {
         if (pass || !plain(e)) return; e.preventDefault(); if (waiting) return;                           // a double click opens one tab
         if (this.tap?.key !== key || this.tap.sure) call(key, e);
-        this.tap.sure = waiting = true; setTimeout(visit, Math.max(160, 470 - (performance.now() - left)), key);
+        this.tap.sure = waiting = true; setTimeout(visit, Math.max(160, full - (performance.now() - left)), key);
       });
     });
     const recall = () => { if (this.tap && !this.tap.sure) this.lift(); };                              // let go somewhere else: no click came, so the finger goes home
